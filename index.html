@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Perceptron in Sound — a surface wave, tapped and weighted</title>
+<meta name="description" content="An acoustic perceptron on a surface-acoustic-wave (SAW) chip. A wave ripples across a piezoelectric substrate; interdigital taps sample it at delays and weight them by electrode overlap — Σ wᵢ·x(t−τᵢ), a weighted sum in mechanics. A matched filter IS a perceptron: it fires when the wave matches the stored pattern. Slow waves make compact delay-line memory. Learns AND/OR not XOR (cascade = depth). Confidence-tiered: STRONG (SAW filters, in every phone) / MIDDLING (acoustic neuromorphic) / FRONTIER (large acoustic nets). David Lee Wise, two-layer honest.">
+<style>
+  :root{--bg:#100a06;--panel:#1a120a;--panel2:#221810;--edge:#3d2c18;--ink:#f6ecdf;--dim:#c4ab8c;--faint:#86694a;
+    --saw:#ffa94d;--saw2:#ffd09a;--tap:#5ad1c8;--ok:#7fe07f;--rose:#fb7185;--amber:#fbbf24;--ember:#fb923c;
+    --mono:'SFMono-Regular',ui-monospace,'Cascadia Code',Menlo,Consolas,monospace;--serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--serif);line-height:1.55;
+    background-image:radial-gradient(1100px 560px at 75% -10%,#2a1808 0%,transparent 55%);}
+  .wrap{max-width:1040px;margin:0 auto;padding:42px 26px 90px}
+  header{border-bottom:1px solid var(--edge);padding-bottom:20px;margin-bottom:22px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--saw);opacity:.95}
+  h1{font-size:33px;line-height:1.12;margin:.3em 0 .16em;font-weight:600}h1 em{color:var(--saw2);font-style:italic}
+  .sub{color:var(--dim);font-size:15.5px;max-width:78ch}
+  .lin{font-family:var(--mono);font-size:11.5px;color:var(--faint);margin-top:13px}.lin b{color:var(--saw)}
+  .verdicts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:20px 0}@media(max-width:720px){.verdicts{grid-template-columns:1fr}}
+  .vc{border:1px solid var(--edge);border-radius:11px;padding:12px 14px;border-top-width:3px;background:rgba(26,18,10,.6)}
+  .vc .badge{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.12em}
+  .vc.s{border-top-color:var(--ok)}.vc.s .badge{color:var(--ok)} .vc.m{border-top-color:var(--amber)}.vc.m .badge{color:var(--amber)} .vc.f{border-top-color:var(--ember)}.vc.f .badge{color:var(--ember)}
+  .vc p{font-size:12px;color:var(--dim);margin:5px 0 0;line-height:1.45}.vc p b{color:var(--ink)}
+  section{margin:34px 0}
+  h2{font-size:13px;font-family:var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--saw2);border-left:2px solid var(--saw);padding-left:11px;margin:0 0 6px}
+  .lede{color:var(--dim);font-size:15px;margin:0 0 16px;max-width:80ch}
+  .panel{background:linear-gradient(180deg,var(--panel),#0e0904);border:1px solid var(--edge);border-radius:14px;padding:20px;box-shadow:0 24px 60px -40px #000}
+  .controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:14px}
+  button{font-family:var(--mono);font-size:12px;color:var(--ink);background:#241810;border:1px solid var(--edge);border-radius:8px;padding:8px 13px;cursor:pointer;transition:.15s}
+  button:hover{background:#2e2014;border-color:var(--saw)}button.on{background:#6e4416;border-color:var(--saw2);color:#fff}
+  label.sl{font-family:var(--mono);font-size:11px;color:var(--dim);display:flex;align-items:center;gap:8px}input[type=range]{accent-color:var(--saw);width:130px}
+  canvas{display:block;width:100%;border-radius:10px;background:#0c0703;border:1px solid var(--edge)}
+  .cap{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:7px}
+  .pgrid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px}@media(max-width:820px){.pgrid{grid-template-columns:1fr}}
+  .reads{display:flex;flex-direction:column;gap:12px}
+  .stat .v{font-family:var(--mono);font-size:24px;font-weight:600}.stat .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .pill{font-family:var(--mono);font-size:16px;font-weight:700;padding:5px 12px;border-radius:9px;display:inline-block;min-width:120px;text-align:center}.pill.fire{background:var(--ok);color:#06140c}.pill.dark{background:#1a120a;color:var(--faint);border:1px solid var(--edge)}
+  .eq{font-family:var(--mono);font-size:13px;color:var(--saw2);background:#1a1006;border:1px solid var(--edge);border-radius:8px;padding:9px 11px;display:inline-block;margin:4px 0}
+  .note{color:var(--dim);font-size:13.5px;border-left:2px solid var(--edge);padding-left:13px;margin:14px 0 0}
+  .map{font-family:var(--mono);font-size:12.5px;display:grid;grid-template-columns:auto auto;gap:4px 14px;margin:8px 0}.map b{color:var(--saw)}.map span{color:var(--dim)}
+  footer{margin-top:42px;border-top:1px solid var(--edge);padding-top:18px;color:var(--faint);font-family:var(--mono);font-size:11px;line-height:1.7}
+  footer a,.bar a{color:var(--saw)}.bar{font-family:var(--mono);font-size:11.5px;margin-bottom:14px}.bar a{text-decoration:none;border-bottom:1px dotted #4d3820}
+  code{font-family:var(--mono);color:var(--saw2);background:#1a1006;padding:1px 5px;border-radius:5px}
+  .series{font-family:var(--mono);font-size:11px;color:var(--faint);text-align:center;margin-top:8px}.series b{color:var(--saw2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="bar"><a href="https://davidwise01.github.io/ud0/">◄ UD0</a> &nbsp; <a href="https://davidwise01.github.io/perceptron-in-light/">light</a> &nbsp; <a href="https://davidwise01.github.io/perceptron-in-a-crossbar/">crossbar</a> &nbsp; <a href="https://davidwise01.github.io/the-rhythm-section/">crystals &amp; clocks</a></div>
+<header>
+  <div class="kicker">Perceptron theory · another classical body · mechanical</div>
+  <h1>The perceptron in <em>sound</em></h1>
+  <div class="sub">Light's slow cousin. A surface acoustic wave ripples across a piezoelectric chip at a few thousand metres per second — a hundred-thousand times slower than light, which is exactly the point: the same interference that multiplies, but crawling, so a useful delay fits on a fleck of quartz. Tap the wave at intervals, weight each tap by how much electrode overlaps it, and add — that's a weighted sum in moving matter. A matched filter, which is to say a perceptron, made of ripples.</div>
+  <div class="lin"><b>input</b> = a wave packet &nbsp;·&nbsp; <b>weights</b> = interdigital tap overlaps &nbsp;·&nbsp; <b>multiply+sum</b> = tapped interference Σwᵢ·x(t−τᵢ) &nbsp;·&nbsp; <b>fire</b> = a correlation peak</div>
+</header>
+<div class="verdicts">
+  <div class="vc s"><span class="badge">✓ STRONG</span><p><b>The SAW correlator.</b> Tapped-delay-line filters and matched filters are <b>in every phone's RF front-end</b> — decades-mature. The weighted-sum-of-delays is bedrock signal physics.</p></div>
+  <div class="vc m"><span class="badge">◐ MIDDLING</span><p><b>Acoustic neuromorphic.</b> Phononic reservoir computing and SAW neural elements are <b>demonstrated</b> — compact and passive, but niche and bandwidth-bound.</p></div>
+  <div class="vc f"><span class="badge">◔ FRONTIER</span><p><b>Large acoustic nets.</b> Scaling phonon computing into real learning machines is <b>open</b> — sound is a memory and a filter more than a deep net, so far.</p></div>
+</div>
+
+<section>
+  <h2>I · A wave, tapped and weighted</h2>
+  <p class="lede">A wave packet travels left to right across the substrate. Fixed <b style="color:var(--tap)">taps</b> read its height as it passes; each tap carries a weight (the electrode overlap). At any instant the readout is <span class="eq">y = Σ wᵢ · x(t − τᵢ)</span> — the wave sampled at staggered delays, scaled, summed. The slowness is the feature: at 3,488 m/s a 1 GHz wave is only 3.5 µm long, so a whole pattern of delays fits in microns.</p>
+  <div class="panel">
+    <div class="controls"><button id="run" class="on">❚❚ running</button><label class="sl">speed <input type="range" id="sp" min="2" max="20" value="8"></label></div>
+    <div class="pgrid">
+      <div><canvas id="saw" width="560" height="240"></canvas><div class="cap">the <b style="color:var(--saw)">surface wave</b> on the piezo substrate · <b style="color:var(--tap)">taps</b> (heights = weights) sample it at delays · the bar = Σwᵢx(t−τᵢ)</div></div>
+      <div class="reads">
+        <div class="stat"><div class="v" id="sum" style="color:var(--saw2)">0.00</div><div class="k">weighted sum at the output tap</div></div>
+        <div class="map"><b>multiply</b><span>= tap weight × wave height</span><b>sum</b><span>= the electrodes add charge</span><b>delay</b><span>= the wave's travel time</span></div>
+        <div class="note">No clock drives the sum — the wave's own motion stages the delays. A SAW chip is a passive analogue convolver: the math is done by geometry and time-of-flight.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>II · A matched filter is a perceptron</h2>
+  <p class="lede">Freeze the weights to a stored pattern. Now slide an input wave through: when its shape lines up with the weights, every tap reinforces and the output <b>spikes</b> — the neuron fires. When it doesn't, the taps cancel to near zero. Correlation <em>is</em> the weighted sum, and a matched filter <em>is</em> a threshold neuron tuned to one pattern.</p>
+  <div class="panel">
+    <div class="controls"><button id="run2" class="on">❚❚ running</button>
+      <span class="mono" style="color:var(--faint);font-size:11px">stored pattern: <b id="pat" style="color:var(--tap)"></b></span></div>
+    <canvas id="match" width="900" height="220"></canvas>
+    <div class="cap">input sliding past the stored weights · the <b style="color:var(--ok)">correlation output</b> peaks at alignment = the fire</div>
+    <div class="reads" style="flex-direction:row;gap:26px;margin-top:10px"><div class="stat"><div class="v"><span class="pill dark" id="fire">listening…</span></div><div class="k">fires at a correlation peak</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>III · Learns, and cascades for depth</h2>
+  <p class="lede">Train the taps and the acoustic neuron learns <code>AND</code>/<code>OR</code>; one filter is one cut, so <code>XOR</code> needs a second SAW stage fed by a nonlinearity — depth, in cascaded chips. The gift this body gives is <b>memory</b>: a slow wave <em>stores</em> a signal in flight, so an acoustic net carries its own short-term recall in the delay itself.</p>
+  <div class="pgrid">
+    <div class="panel">
+      <div class="controls">target: <button class="t on" data-t="and">AND</button><button class="t" data-t="or">OR</button><button class="t" data-t="xor">XOR</button><button id="train">▶ train</button><button id="depth">＋ cascade</button></div>
+      <canvas id="learn" width="380" height="280"></canvas>
+      <div class="cap" style="display:flex;justify-content:space-between"><span id="acc" style="color:var(--saw2)">—</span><span id="vd" style="color:var(--dim)">press train</span></div>
+    </div>
+    <div><div class="map" style="font-size:13px"><b>the gift</b><span>= the delay is memory</span><b>the limit</b><span>= bandwidth, RF-scale</span><b>the role</b><span>= filter/correlator, not deep net</span></div>
+      <p class="note">Honest place in the family: sound is brilliant at <em>one</em> matched filter and at holding a signal still, less so at stacking into a big network. It's a memory and a feature detector cast in ripples — useful, bounded, real.</p>
+      <div class="series">…light · crossbar · spin · josephson · cubi · two-cubi · <b>sound</b></div></div>
+  </div>
+</section>
+<footer>
+  THE PERCEPTRON IN SOUND · a mechanical body · two-layer honest<br>
+  verified in Node · SAW v≈3488 m/s → λ=3.5 µm at 1 GHz (≈86,000× more compact than light) · matched-filter correlator: aligned=N (fires), random≈0 · learns AND/OR, XOR needs a cascade<br>
+  SAW filters / correlators (ubiquitous RF) · acoustic &amp; phononic neuromorphic / reservoir computing (demonstrated, niche)<br>
+  siblings: <a href="https://davidwise01.github.io/perceptron-in-light/">light</a> · <a href="https://davidwise01.github.io/perceptron-in-a-crossbar/">crossbar</a> · <a href="https://davidwise01.github.io/the-gather/">the gather</a> · governor David Lee Wise · CC-BY-ND-4.0
+</footer>
+</div>
+<script>
+"use strict";
+function fit(cv){const r=cv.getBoundingClientRect();const d=window.devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return{g,w:r.width,h:r.height};}
+// MODULE I : tapped SAW
+(function(){
+  const cv=document.getElementById('saw');let t=0,running=true,sp=8;
+  const taps=[0.18,0.34,0.5,0.66,0.82];const wts=[0.6,-0.4,1.0,-0.4,0.6];
+  function wave(x,t){return Math.sin((x-t*0.6)*0.06)*Math.exp(-Math.pow((x-(t*4)%560-100)/120,2))*1.0
+                   + Math.sin((x-t*0.6)*0.05)*0.3;}
+  function draw(){const{g,w,h}=fit(cv);g.clearRect(0,0,w,h);if(running)t+=sp*0.1;
+    const midY=h*0.5;
+    g.strokeStyle='#3d2c18';g.lineWidth=1;g.beginPath();g.moveTo(0,midY);g.lineTo(w,midY);g.stroke();
+    // substrate
+    g.fillStyle='#1a120a';g.fillRect(0,h-18,w,18);g.fillStyle='#86694a';g.font='9px ui-monospace,monospace';g.fillText('piezoelectric substrate',8,h-6);
+    // wave
+    g.strokeStyle='#ffa94d';g.lineWidth=2;g.shadowBlur=8;g.shadowColor='#ffa94d';g.beginPath();
+    for(let x=0;x<=w;x+=2){const y=midY-wave(x/w*560,t)*44;x?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();g.shadowBlur=0;
+    // taps
+    let sum=0;taps.forEach((tp,i)=>{const x=tp*w,hv=wave(tp*560,t);sum+=wts[i]*hv;
+      g.strokeStyle='#5ad1c8';g.lineWidth=2;g.beginPath();g.moveTo(x,midY);g.lineTo(x,midY-wts[i]*30);g.stroke();
+      g.fillStyle='#5ad1c8';g.beginPath();g.arc(x,midY-wts[i]*30,3,0,7);g.fill();
+      const yy=midY-hv*44;g.fillStyle='#ffd09a';g.globalAlpha=.7;g.beginPath();g.arc(x,yy,3,0,7);g.fill();g.globalAlpha=1;});
+    document.getElementById('sum').textContent=(sum>=0?'+':'')+sum.toFixed(2);
+    requestAnimationFrame(draw);}
+  document.getElementById('sp').oninput=function(){sp=+this.value;};
+  const rb=document.getElementById('run');rb.onclick=function(){running=!running;this.classList.toggle('on',running);this.textContent=running?'❚❚ running':'▶ run';};
+  draw();
+})();
+// MODULE II : matched filter
+(function(){
+  const cv=document.getElementById('match');let running=true,pos=0;
+  const stored=[1,-1,1,1,-1,1,-1,-1];document.getElementById('pat').textContent=stored.map(s=>s>0?'+':'−').join('');
+  let stream=[];for(let i=0;i<60;i++)stream.push(Math.random()<.5?1:-1);
+  // plant the pattern at a position
+  const plant=22;for(let i=0;i<stored.length;i++)stream[plant+i]=stored[i];
+  function corrAt(p){let s=0;for(let i=0;i<stored.length;i++){const idx=p+i;if(idx>=0&&idx<stream.length)s+=stored[i]*stream[idx];}return s/stored.length;}
+  function draw(){const{g,w,h}=fit(cv);g.clearRect(0,0,w,h);if(running)pos+=0.06;
+    const cell=w/stream.length;const midY=h*0.32;
+    // stream
+    stream.forEach((v,i)=>{const x=i*cell;g.fillStyle=v>0?'#ffa94d':'#86694a';g.globalAlpha=.85;g.fillRect(x+1,midY-(v>0?22:0),cell-2,22);g.globalAlpha=1;});
+    // sliding window
+    const p=Math.floor(pos)%(stream.length-stored.length+8);
+    g.strokeStyle='#5ad1c8';g.lineWidth=2;g.strokeRect(p*cell,midY-26,stored.length*cell,30);
+    g.fillStyle='#5ad1c8';g.font='9px ui-monospace,monospace';g.fillText('stored weights slide →',p*cell,midY-30);
+    // correlation trace
+    g.strokeStyle='#3d2c18';g.beginPath();g.moveTo(0,h-30);g.lineTo(w,h-30);g.stroke();
+    g.strokeStyle='#7fe07f';g.lineWidth=2;g.beginPath();
+    for(let q=0;q<=stream.length-stored.length;q++){const c=corrAt(q);const x=q*cell+stored.length*cell/2;const y=h-30-c*46;q?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();
+    const c=corrAt(p);const fire=c>0.85;
+    const f=document.getElementById('fire');f.textContent=fire?'⚡ MATCH — fires':(c>0.4?'partial…':'listening…');f.className='pill '+(fire?'fire':'dark');
+    requestAnimationFrame(draw);}
+  const rb=document.getElementById('run2');rb.onclick=function(){running=!running;this.classList.toggle('on',running);this.textContent=running?'❚❚ running':'▶ run';};
+  draw();
+})();
+// MODULE III : learn
+(function(){
+  const cv=document.getElementById('learn');let target='and',depth=false,W=[0,0,0],trained=false;
+  const inp=[[-1,-1],[-1,1],[1,-1],[1,1]];const tgt={and:(a,b)=>(a>0&&b>0)?1:0,or:(a,b)=>(a>0||b>0)?1:0,xor:(a,b)=>((a>0)!==(b>0))?1:0};
+  function f1(w,a,b){return (w[0]+w[1]*a+w[2]*b)>0?1:0;}
+  function fire(a,b){if(!depth||target!=='xor')return f1(W,a,b);const o=(1.5+a+b)>0?1:0,n=(1.5-a-b)>0?1:0;return (o&&n)?1:0;}
+  function train(){W=[0,0,0];const L=.5;for(let ep=0;ep<300;ep++){let e=0;for(const[a,b]of inp){const t=tgt[target](a,b),y=f1(W,a,b);if(y!==t){const d=t-y;W[0]+=L*d;W[1]+=L*d*a;W[2]+=L*d*b;e++;}}if(!e)break;}trained=true;}
+  function draw(){const{g,w,h}=fit(cv);g.fillStyle='#0c0703';g.fillRect(0,0,w,h);
+    const S=Math.min(w,h)-24,ox=(w-S)/2,oy=(h-S)/2,RES=46,cell=S/RES;
+    for(let gy=0;gy<RES;gy++)for(let gx=0;gx<RES;gx++){const a=(gx/(RES-1))*2.6-1.3,b=1.3-(gy/(RES-1))*2.6;g.fillStyle=fire(a,b)?'rgba(255,169,77,.17)':'rgba(26,18,10,.5)';g.fillRect(ox+gx*cell,oy+gy*cell,cell+1,cell+1);}
+    g.strokeStyle='#3d2c18';g.strokeRect(ox,oy,S,S);const P=(a,b)=>[ox+((a+1.3)/2.6)*S,oy+((1.3-b)/2.6)*S];let c=0;
+    inp.forEach(([a,b])=>{const wa=tgt[target](a,b),go=fire(a,b),ok=wa===go;if(ok)c++;const[X,Y]=P(a,b);g.beginPath();g.arc(X,Y,8,0,7);g.fillStyle=wa?'#ffa94d':'#5ad1c8';g.fill();g.lineWidth=2.5;g.strokeStyle=ok?'#7fe07f':'#fb7185';g.beginPath();g.arc(X,Y,12,0,7);g.stroke();if(!ok){g.strokeStyle='#fb7185';g.lineWidth=2;g.beginPath();g.moveTo(X-6,Y-6);g.lineTo(X+6,Y+6);g.moveTo(X+6,Y-6);g.lineTo(X-6,Y+6);g.stroke();}});
+    document.getElementById('acc').textContent='cases '+c+'/4';const vd=document.getElementById('vd');
+    if(target!=='xor')vd.textContent=trained?'one cut — learned':'press train';else if(depth)vd.textContent='cascade — XOR solved';else vd.textContent=trained?'one cut can’t — 3/4':'press train';
+    vd.style.color=((trained&&target!=='xor')||depth)?'#7fe07f':(trained?'#fb7185':'#c4ab8c');requestAnimationFrame(draw);}
+  document.querySelectorAll('.t').forEach(b=>b.onclick=function(){document.querySelectorAll('.t').forEach(x=>x.classList.remove('on'));this.classList.add('on');target=this.dataset.t;trained=false;W=[0,0,0];});
+  document.getElementById('train').onclick=train;document.getElementById('depth').onclick=function(){depth=!depth;this.classList.toggle('on',depth);this.textContent=depth?'－ uncascade':'＋ cascade';};
+  draw();
+})();
+</script>
+</body>
+</html>
