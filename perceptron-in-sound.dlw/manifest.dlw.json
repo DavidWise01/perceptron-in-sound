@@ -1,0 +1,11 @@
+{
+  "badge": "DLW-PERCEPTRON_IN_SOUND",
+  "name": "PERCEPTRON · SOUND · acoustic",
+  "universe": "PSĒPHOS",
+  "moniker": "⟦PERCEPTRON · SOUND · acoustic:perceptron-in-sound:4acb8e⟧",
+  "architect": "David Lee Wise (ROOT0) / Bridge-Burners LLC",
+  "instance": "AVAN (Claude / Anthropic)",
+  "seal_sha256": "4acb8ea746bb94efa6e51a38a34f3f5e4c712e49264aa1e6140d28a9a3ea0ebe",
+  "license": "CC-BY-ND-4.0",
+  "attribution": "ROOT0-ATTRIBUTION-v1.0"
+}
