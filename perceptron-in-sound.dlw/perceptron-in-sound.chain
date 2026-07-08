@@ -1,0 +1,9 @@
+ROOT0-DLW-CHAIN-v1
+index : 977
+slug  : perceptron-in-sound
+seal  : 4acb8ea746bb94efa6e51a38a34f3f5e4c712e49264aa1e6140d28a9a3ea0ebe
+prev  : 57fdbec1d24f1bea0599d6ec2482e1412e45e2fc18789fafcd44dfd0c036e4e5
+link  : 650d78ae1bcd3b8235cd6e75e7c7b62e43de8aee728669d21d1d89611ded3599
+head  : 3447d3a0533aaf1e29a8bdc67a9774884fb3ae9dbc8a17064b7a008ca3c4ec90
+
+— the tether: link = sha256(index|slug|seal|prev). the chain head commits to the whole corpus.
